@@ -509,13 +509,7 @@ func (tree *Tree) search(searchText string) {
 		tableNameFilter = parts[1]
 	}
 
-	// Collect nodes with their match ranks
-	type rankedNode struct {
-		node *tview.TreeNode
-		rank int
-	}
-	var rankedNodes []rankedNode
-
+	// Collect matched nodes in tree walk order (visual top-to-bottom order)
 	rootNode.Walk(func(node, parent *tview.TreeNode) bool {
 		nodeText := strings.ToLower(node.GetText())
 
@@ -525,8 +519,7 @@ func (tree *Tree) search(searchText string) {
 				if parent != nil {
 					parent.SetExpanded(true)
 				}
-				adjustedRank := prioritizeResult(tableNameFilter, nodeText, rank)
-				rankedNodes = append(rankedNodes, rankedNode{node: node, rank: adjustedRank})
+				tree.state.searchFoundNodes = append(tree.state.searchFoundNodes, node)
 			}
 		} else {
 			rank := fuzzy.RankMatch(tableNameFilter, nodeText)
@@ -535,25 +528,13 @@ func (tree *Tree) search(searchText string) {
 				parentRank := fuzzy.RankMatch(databaseNameFilter, parentText)
 				if parentRank >= 0 {
 					parent.SetExpanded(true)
-					adjustedTableRank := prioritizeResult(tableNameFilter, nodeText, rank)
-					adjustedParentRank := prioritizeResult(databaseNameFilter, parentText, parentRank)
-					// Combine ranks: prioritize table match but factor in database match
-					combinedRank := adjustedTableRank + (adjustedParentRank / 2)
-					rankedNodes = append(rankedNodes, rankedNode{node: node, rank: combinedRank})
+					tree.state.searchFoundNodes = append(tree.state.searchFoundNodes, node)
 				}
 			}
 		}
 
 		return true
 	})
-
-	sort.Slice(rankedNodes, func(i, j int) bool {
-		return rankedNodes[i].rank < rankedNodes[j].rank
-	})
-
-	for _, rn := range rankedNodes {
-		tree.state.searchFoundNodes = append(tree.state.searchFoundNodes, rn.node)
-	}
 
 	// Set current node to best match
 	if len(tree.state.searchFoundNodes) > 0 {
