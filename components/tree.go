@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/lithammer/fuzzysearch/fuzzy"
 	"github.com/rivo/tview"
 
 	"github.com/jorgerojas26/lazysql/app"
@@ -514,19 +513,16 @@ func (tree *Tree) search(searchText string) {
 		nodeText := strings.ToLower(node.GetText())
 
 		if databaseNameFilter == "" {
-			rank := fuzzy.RankMatch(tableNameFilter, nodeText)
-			if rank >= 0 {
+			if strings.Contains(nodeText, tableNameFilter) {
 				if parent != nil {
 					parent.SetExpanded(true)
 				}
 				tree.state.searchFoundNodes = append(tree.state.searchFoundNodes, node)
 			}
 		} else {
-			rank := fuzzy.RankMatch(tableNameFilter, nodeText)
-			if rank >= 0 && parent != nil {
+			if strings.Contains(nodeText, tableNameFilter) && parent != nil {
 				parentText := strings.ToLower(parent.GetText())
-				parentRank := fuzzy.RankMatch(databaseNameFilter, parentText)
-				if parentRank >= 0 {
+				if strings.Contains(parentText, databaseNameFilter) {
 					parent.SetExpanded(true)
 					tree.state.searchFoundNodes = append(tree.state.searchFoundNodes, node)
 				}
